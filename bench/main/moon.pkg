@@ -1,0 +1,8 @@
+import {
+  "timijson/jsonspine/core",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
