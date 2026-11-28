@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [wasm-gc, js]
+        target: [wasm-gc, js, native]
     steps:
       - uses: actions/checkout@v4
 
@@ -29,20 +29,26 @@ jobs:
       - name: Toolchain version
         run: moon version --all
 
+      - name: C compiler for the native target
+        if: matrix.target == 'native'
+        run: |
+          gcc --version
+          ar --version | head -1
+
       - name: Check (warnings are errors)
         run: moon check --deny-warn
 
       - name: Build
-        run: moon build --release
+        run: moon build --release --target ${{ matrix.target }}
 
       - name: Test (${{ matrix.target }})
         run: moon test --target ${{ matrix.target }}
 
       - name: Run the command line
-        if: matrix.target == 'wasm-gc'
+        if: matrix.target != 'js'
         run: |
-          moon run cmd/main --target wasm-gc -- check '{"a":[1,2],"b":{"c":true}}'
-          moon run cmd/main --target wasm-gc -- set '{"a":  1,   "b": {"x":[true]}}' /b '{"x":[false]}'
+          moon run cmd/main --target ${{ matrix.target }} -- check '{"a":[1,2],"b":{"c":true}}'
+          moon run cmd/main --target ${{ matrix.target }} -- set '{"a":  1,   "b": {"x":[true]}}' /b '{"x":[false]}'
 
       - name: Benchmarks still run
         if: matrix.target == 'wasm-gc'
