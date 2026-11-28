@@ -1,0 +1,117 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "timijson/jsonspine/core"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn pointer_segments(String) -> Array[String] raise ParseError
+
+// Errors
+pub(all) suberror ParseError {
+  ParseError(kind~ : ErrorKind, offset~ : Int32, line~ : Int32, column~ : Int32)
+}
+pub fn ParseError::message(Self) -> String
+pub impl Show for ParseError
+
+// Types and methods
+pub struct Doc {
+  // private fields
+}
+pub fn Doc::bytes(Self) -> Int32
+pub fn Doc::get_pointer(Self, String) -> Value? raise ParseError
+pub fn Doc::has_pointer(Self, String) -> Bool raise ParseError
+pub fn Doc::is_verbatim(Self) -> Bool
+pub fn Doc::max_depth(Self) -> Int32
+pub fn Doc::node_count(Self) -> Int32
+pub fn Doc::parse(Bytes) -> Self raise ParseError
+pub fn Doc::parse_string(String) -> Self raise ParseError
+pub fn Doc::parse_with(Bytes, Options) -> Self raise ParseError
+pub fn Doc::remove_pointer(Self, String) -> Bytes raise ParseError
+pub fn Doc::root(Self) -> Value
+pub fn Doc::set_pointer(Self, String, Bytes) -> Bytes raise ParseError
+pub fn Doc::set_pointer_string(Self, String, String) -> Bytes raise ParseError
+pub fn Doc::to_bytes(Self) -> Bytes
+pub fn Doc::to_pretty_string(Self, indent? : Int32) -> String
+pub fn Doc::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ErrorKind {
+  UnexpectedEnd
+  ExpectedValue
+  ExpectedKey
+  ExpectedColon
+  ExpectedCommaOrEnd
+  TrailingContent
+  InvalidNumber
+  InvalidEscape
+  InvalidUnicodeEscape
+  ControlByteInString
+  UnterminatedString
+  InvalidUtf8
+  DuplicateKey
+  DepthExceeded
+  InvalidPointer
+}
+pub impl Show for ErrorKind
+
+pub(all) struct Options {
+  max_depth : Int32
+  reject_duplicate_keys : Bool
+  validate_utf8 : Bool
+}
+pub fn Options::default() -> Self
+pub fn Options::new(max_depth? : Int32, reject_duplicate_keys? : Bool, validate_utf8? : Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  start : Int32
+  end : Int32
+}
+pub fn Span::length(Self) -> Int32
+pub impl Show for Span
+
+pub(all) struct Value {
+  doc : Doc
+  index : Int32
+}
+pub fn Value::as_bool(Self) -> Bool?
+pub fn Value::as_double(Self) -> Double?
+pub fn Value::as_int(Self) -> Int32?
+pub fn Value::as_int64(Self) -> Int64?
+pub fn Value::as_string(Self) -> String?
+pub fn Value::at(Self, Int32) -> Self?
+pub fn Value::children(Self) -> Array[Self]
+pub fn Value::get(Self, String) -> Self?
+pub fn Value::is_array(Self) -> Bool
+pub fn Value::is_null(Self) -> Bool
+pub fn Value::is_number(Self) -> Bool
+pub fn Value::is_object(Self) -> Bool
+pub fn Value::is_string(Self) -> Bool
+pub fn Value::key(Self) -> String?
+pub fn Value::key_bytes(Self) -> BytesView?
+pub fn Value::key_span(Self) -> Span?
+pub fn Value::kind(Self) -> ValueKind
+pub fn Value::len(Self) -> Int32
+pub fn Value::number_text(Self) -> String?
+pub fn Value::raw(Self) -> BytesView
+pub fn Value::span(Self) -> Span
+pub fn Value::string_bytes(Self) -> BytesView?
+pub impl Show for Value
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ValueKind {
+  Null
+  Boolean
+  Number
+  String
+  Array
+  Object
+}
+pub fn ValueKind::name(Self) -> String
+pub impl Show for ValueKind
+
+// Type aliases
+
+// Traits
