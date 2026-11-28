@@ -99,13 +99,13 @@ license = "Apache-2.0"
 | --- | --- |
 | `moon` | `0.1.20261126 (ccd306a 2026-11-26)` |
 | `moonc` | `v1.0.0-rc1+3c0520448` |
-| 验证目标 | `wasm-gc`、`js`（本地与 CI）、`native`（CI，gcc 15.2） |
+| 验证目标 | `wasm-gc`、`js`（本地与 CI）、`native`（CI：Linux + gcc 15.2、Windows + MSVC 14.52） |
 
 ```bash
 moon version --all     # 确认你的版本
 ```
 
-> `native` 目标需要本机 C 编译器（GCC/Clang 或 MSVC）。CI 的 `verify (native)` job 用 `ubuntu-latest` 的 gcc 15.2 编译并跑通全部 70 个测试，日志里能看到编译器版本；开发机（Windows）没有 C 工具链，所以 `native` 在本地不是可复现项。
+> `native` 目标需要本机 C 编译器（GCC/Clang 或 MSVC）。CI 里两条链路都跑了：`verify (native)` 用 `ubuntu-latest` 的 gcc 15.2，`native on MSVC (windows)` 用 Windows 上的 Visual C++ 14.52，各自编译并跑通全部 70 个测试。开发机（Windows）没有 C 工具链，所以 `native` 在本地不是可复现项。
 
 ---
 
@@ -542,7 +542,7 @@ moon run bench/deep --target wasm-gc
 - **不保留注释。** JSON 没有注释。`// comment` 在值的位置被拒绝为 `expected a value`，`{"a":1} // x` 在文档后出现多余内容被拒绝为 `trailing content after the document`。这不是缺陷，是严格性。
 - **深嵌套上不要指望碾压 `core/json`。** 它是混合设计，10 万层也读得下来；差距在成本（10 万层约 3 倍），在 1 万层以内基本持平。§4 场景一有实测表。
 - **`to_pretty_string` 会重排。** 它是"美化"不是"编辑"，输出是重新生成的。想要最小 diff 就用 `set_pointer`，不要用 pretty。
-- **`native` 只在 Linux + gcc 15.2 下验证过**（CI 的 `verify (native)` job），没有在 Windows + MSVC 下跑过。开发机是 Windows 且没有装任何 C 编译器，所以本地只有 `wasm-gc` 与 `js` 两个后端可复现。
+- **`native` 在 Linux（gcc 15.2）与 Windows（MSVC 14.52）下验证过，macOS 没有**。CI 里 `verify (native)` 用 gcc、`native on MSVC (windows)` 用 Visual C++，两者都跑通全部 70 个测试；macOS 的 Apple clang 不在矩阵里。开发机是 Windows 且没装 C 工具链，所以本地只有 `wasm-gc` 与 `js` 可复现。
 - **重复键默认接受**（RFC 8259 允许），要拒绝需显式 `Options::new(reject_duplicate_keys=true)`。两种行为都有测试。
 
 ---

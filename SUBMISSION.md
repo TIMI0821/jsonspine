@@ -76,5 +76,5 @@ https://github.com/TIMI0821/jsonspine
 
 ## 本期已完成 / 后续计划（如初审需要区分）
 
-- **已完成**：`core` 全部 API、70 个测试（`wasm-gc` / `js` / `native` 三个目标通过）、CLI、端到端示例、两个基准、CI（四 job）、README、LICENSE/NOTICE、发布到 mooncakes.io、独立项目调用验证、空目录从 GitHub 复现。
-- **本期计划**：`native` 的 Windows/MSVC 路径补验。Linux + gcc 15.2 已在 CI 的 `verify (native)` job 中跑通全部测试；开发机没有 C 工具链，MSVC 这条没试过，如实写在 `EVIDENCE.md` 里。
+- **已完成**：`core` 全部 API、70 个测试（`wasm-gc` / `js` / `native` 三个目标通过）、CLI、端到端示例、两个基准、CI（五个 job，含 Linux+gcc 与 Windows+MSVC 两条 native 链路）、README、LICENSE/NOTICE、发布到 mooncakes.io、独立项目调用验证、空目录从 GitHub 复现。
+- **本期计划**：`native` 的 macOS（Apple clang）补验。Linux + gcc 15.2 与 Windows + MSVC 14.52 都已在 CI 跑通全部测试；CI 矩阵里没有 macOS runner，这条如实写在 `EVIDENCE.md` 里。

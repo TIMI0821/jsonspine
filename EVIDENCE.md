@@ -21,8 +21,8 @@
 | 12 | 增量 UTF-8 校验（RFC 3629 区间） | `core/scan.mbt`（`utf8_sequence_len`） | `error_test.mbt`："invalid UTF-8 is refused"（`0xFF` 与截断序列）；`validate_utf8=false` 可关闭 | 0.1.0 |
 | 13 | 严格性可配 | `core/types.mbt`（`Options`） | `depth_test.mbt` 默认上限 512；`error_test.mbt` 重复键可拒绝 | 0.1.0 |
 | 14 | 与参照实现值一致 | `core/conformance_test.mbt` | `moon test` → 42 份接受文档逐份与 `@json.parse` 比值相等 | 0.1.0 |
-| 15 | 三个声明目标都通过 | CI matrix + 本地 | `moon test --target` 分别为 `wasm-gc` / `js`（本地与 CI）、`native`（CI，gcc 15.2）→ 各 70 passed | 0.1.0 |
-| 16 | CI 覆盖检查、构建、测试 | `.github/workflows/ci.yml` | Actions 上 `moon check --deny-warn`、`build --release`、三个目标 `test`（含 `native`）、`fmt --check`、`moon info` 全绿 | 0.1.0 |
+| 15 | 三个声明目标都通过 | CI matrix + 本地 | `moon test --target` 分别为 `wasm-gc` / `js`（本地与 CI）、`native`（CI：gcc 15.2 与 MSVC 14.52 各一遍）→ 各 70 passed | 0.1.0 |
+| 16 | CI 覆盖检查、构建、测试 | `.github/workflows/ci.yml` | Actions 五个 job：三个目标 `test`、`native` 另加 Windows/MSVC、`fmt --check`、`moon info` 全绿 | 0.1.0 |
 | 17 | 可运行示例 | `examples/tour`、`cmd/main` | `moon run examples/tour` → 四段可逐行核对的输出 | 0.1.0 |
 | 18 | 性能主张有测量方法 | `bench/main` | `moon run bench/main --target wasm-gc` → parse / write / lookup / deep 四组数字 | 0.1.0 |
 | 19 | 深嵌套成本对照 | `bench/deep` | `moon run bench/deep --target wasm-gc -- <depth> <spine\|core>` | 0.1.0 |
@@ -32,7 +32,7 @@
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| `native` 在 Windows/MSVC 下 | 未验证 | CI 用 `ubuntu-latest` + gcc 15.2 跑通了 native 的全部测试；开发机（Windows）没有 C 工具链，MSVC 路径没试过。README §11 已写明 |
+| `native` 在 macOS 下 | 未验证 | Linux（gcc 15.2）与 Windows（MSVC 14.52）都已跑通全部测试；CI 矩阵没有 macOS runner。README §11 已写明 |
 | `Json` 枚举与序列化派生 | 不做 | 设计取舍，README §8 与 §11 明确列出 |
 | 可变 `Doc`（连续修改不重新解析） | 不做 | 每次 `set_pointer` 返回新 `Bytes`；README §11 已写明 |
 | 注释保留 | 不做 | JSON 无注释，`//` 被拒绝；README §11 已写明 |
@@ -53,9 +53,9 @@
 | `moon fmt --check` | 无差异 |
 | `moon info` 后再 `git status` | 接口快照无差异（仓库内的 `.mbti` 是最新的） |
 
-CI 侧同时验证（[run 46108658753](https://github.com/TIMI0821/jsonspine/actions/runs/46108658753)）：
-`verify (wasm-gc)`、`verify (js)`、`verify (native)`、`format and interface` 四个 job 全部通过，
-日志里能看到三份 `70 passed`、`moon build --release` 的产物清单，以及 CLI 的真实输出。
+CI 侧同时验证（[run 46109454426](https://github.com/TIMI0821/jsonspine/actions/runs/46109454426)）：
+`verify (wasm-gc)`、`verify (js)`、`verify (native)`、`native on MSVC (windows)`、`format and interface`
+五个 job 全部通过，日志里能看到四份 `70 passed`、`moon build --release` 的产物清单，以及 CLI 的真实输出。
 
 ### `native` 目标（本机无 C 编译器，改由 CI 覆盖）
 
@@ -87,12 +87,38 @@ Run the command line  {"a":  1,   "b": {"x":[false]}}
 三件事同时成立：native 下 70 个测试全过；`verbatim=true`（逐字节往返在 C 后端上也成立）；
 `set` 的输出里 `"a":  1,` 的三空格仍在（原位编辑不依赖后端）。
 
-**仍未验证的**：Windows + MSVC 这条路径。moon 的 native 后端在 Windows 上要 MSVC 或 MinGW，
-本机两者都没有，装一套代价不小且不影响结论，所以如实留在上表里，没写成"已验证"。
+**仍未验证的**：macOS（Apple clang）。两个 C 工具链已覆盖——Linux 的 gcc 与 Windows 的 MSVC——
+但 macOS 没有跑过，因为 CI 矩阵里没有 macOS runner。
 
 尝试过的旁路记录：`moon` 自带 `~/.moon/bin/internal/tcc.exe`（TCC 0.9.28rc）。把它改名成 `cc.exe` 放进 PATH
 后 moon 接受了编译器，但随即要求同一目录下有 `ar`（归档器）而 TCC 不提供，于是放弃——这不是"配不通"，
 是"缺一个组件"，补上 MinGW 就能走通，但不是修这条缺口最省的办法。
+
+### `native` 的第二个 C 工具链：Windows + MSVC
+
+Linux 上通过只能说明 gcc 这条路通，说明不了大多数 Windows 用户手上的工具链。所以另起一个
+`windows-latest` job：先用 `ilammy/msvc-dev-cmd` 把 Visual C++ 的工具集放进 PATH，再跑同一套
+check / build / test / CLI。日志（`run 46109454426`）：
+
+```
+VCToolsVersion=14.52.37025
+cl=...\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\cl.exe
+link=...\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\link.exe
+Check (warnings are errors)  Finished. moon: ran 146 tasks, now up to date
+Build                        Finished. moon: ran 178 tasks, now up to date
+Test (native)                Total tests: 70, passed: 70, failed: 0.
+Run the command line         ok: 6 nodes, depth 2, 26 bytes, verbatim=true
+Run the command line         {"a":  1,   "b": {"x":[false]}}
+```
+
+同一个 `70 passed`、同一个 `verbatim=true`、同样保住的三空格。gcc 与 MSVC 各自独立跑通，
+说明这些行为来自代码而不是编译器的宽容。
+
+Windows 上没有官方安装脚本（`cli.moonbitlang.com/install/*.ps1` 全部 403），可用的是两个压缩包：
+`binaries/latest/moonbit-windows-x86_64.zip` 的根目录里就有 `bin/`、`lib/`、`include/`、`share/`，
+所以解压目标是 `MOON_HOME` 而不是 `MOON_HOME/bin`；`cores/core-latest.tar.gz` 解开是 `./core/`，
+要落到 `MOON_HOME/lib`。这两条写进了 workflow 的注释——解错目的地会得到一个找不到自己标准库的 moon。
+
 
 ## 注册表发布与独立调用验证
 
