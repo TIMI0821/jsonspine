@@ -1,0 +1,12 @@
+_build/
+target/
+.mooncakes/
+.moon-lock
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+*.iml
+/tmp/
+*.log

@@ -1,0 +1,37 @@
+jsonspine
+Copyright 2026 The jsonspine Authors
+
+This product is licensed under the Apache License, Version 2.0.
+The full text is in the LICENSE file.
+
+--------------------------------------------------------------------------------
+Third-party software
+--------------------------------------------------------------------------------
+
+This product depends on the MoonBit core library, developed by the MoonBit
+project and distributed under the Apache License, Version 2.0:
+
+    moonbitlang/core
+    https://github.com/moonbitlang/core
+
+Packages used at runtime:
+
+    moonbitlang/core/string          string decoding, double parsing
+    moonbitlang/core/encoding/utf8   UTF-8 encode / decode at the boundary
+    moonbitlang/core/builtin         Buffer, reached through the prelude
+    moonbitlang/core/env             command line and clock (cmd, bench)
+
+Packages used only by the test suite and the benchmarks, as a comparison
+oracle:
+
+    moonbitlang/core/json
+
+`moonbitlang/core/json` is never imported by the `core` library itself. It is
+used to cross-check that this reader denotes the same values as the reference
+reader on every accepted document, and it appears in `bench/` as the baseline
+being measured against, including the deep-nesting comparison in `bench/deep`
+where it runs out of stack. Its implementation is neither copied nor modified.
+
+No other third-party code is vendored, linked, or reproduced in this
+repository. The span-index layout, the non-recursive state machine, the
+iterative encoder, and the in-place editor are original work.
