@@ -21,8 +21,8 @@
 | 12 | 增量 UTF-8 校验（RFC 3629 区间） | `core/scan.mbt`（`utf8_sequence_len`） | `error_test.mbt`："invalid UTF-8 is refused"（`0xFF` 与截断序列）；`validate_utf8=false` 可关闭 | 0.1.0 |
 | 13 | 严格性可配 | `core/types.mbt`（`Options`） | `depth_test.mbt` 默认上限 512；`error_test.mbt` 重复键可拒绝 | 0.1.0 |
 | 14 | 与参照实现值一致 | `core/conformance_test.mbt` | `moon test` → 42 份接受文档逐份与 `@json.parse` 比值相等 | 0.1.0 |
-| 15 | 两个后端都通过 | CI matrix + 本地 | `moon test --target wasm-gc` 与 `--target js` → 各 70 passed | 0.1.0 |
-| 16 | CI 覆盖检查、构建、测试 | `.github/workflows/ci.yml` | Actions 上 `moon check --deny-warn`、`build --release`、两个后端 `test`、`fmt --check`、`moon info` 全绿 | 0.1.0 |
+| 15 | 三个声明目标都通过 | CI matrix + 本地 | `moon test --target` 分别为 `wasm-gc` / `js`（本地与 CI）、`native`（CI，gcc 15.2）→ 各 70 passed | 0.1.0 |
+| 16 | CI 覆盖检查、构建、测试 | `.github/workflows/ci.yml` | Actions 上 `moon check --deny-warn`、`build --release`、三个目标 `test`（含 `native`）、`fmt --check`、`moon info` 全绿 | 0.1.0 |
 | 17 | 可运行示例 | `examples/tour`、`cmd/main` | `moon run examples/tour` → 四段可逐行核对的输出 | 0.1.0 |
 | 18 | 性能主张有测量方法 | `bench/main` | `moon run bench/main --target wasm-gc` → parse / write / lookup / deep 四组数字 | 0.1.0 |
 | 19 | 深嵌套成本对照 | `bench/deep` | `moon run bench/deep --target wasm-gc -- <depth> <spine\|core>` | 0.1.0 |
@@ -32,7 +32,7 @@
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| `native` 后端 | 未验证 | 需要本机 C 编译器；`wasm-gc` 与 `js` 覆盖全部测试。README §11 已写明 |
+| `native` 在 Windows/MSVC 下 | 未验证 | CI 用 `ubuntu-latest` + gcc 15.2 跑通了 native 的全部测试；开发机（Windows）没有 C 工具链，MSVC 路径没试过。README §11 已写明 |
 | `Json` 枚举与序列化派生 | 不做 | 设计取舍，README §8 与 §11 明确列出 |
 | 可变 `Doc`（连续修改不重新解析） | 不做 | 每次 `set_pointer` 返回新 `Bytes`；README §11 已写明 |
 | 注释保留 | 不做 | JSON 无注释，`//` 被拒绝；README §11 已写明 |
@@ -53,9 +53,46 @@
 | `moon fmt --check` | 无差异 |
 | `moon info` 后再 `git status` | 接口快照无差异（仓库内的 `.mbti` 是最新的） |
 
-CI 侧同时验证（[run 46106330973](https://github.com/TIMI0821/jsonspine/actions/runs/46106330973)）：
-`verify (wasm-gc)`、`verify (js)`、`format and interface` 三个 job 全部通过，日志里能看到
-`70 passed`、`moon build --release` 的产物清单，以及 CLI 与两个基准的真实输出。
+CI 侧同时验证（[run 46108658753](https://github.com/TIMI0821/jsonspine/actions/runs/46108658753)）：
+`verify (wasm-gc)`、`verify (js)`、`verify (native)`、`format and interface` 四个 job 全部通过，
+日志里能看到三份 `70 passed`、`moon build --release` 的产物清单，以及 CLI 的真实输出。
+
+### `native` 目标（本机无 C 编译器，改由 CI 覆盖）
+
+开发机是 Windows 且**没有任何 C 编译器**——`cc`/`gcc`/`clang`/`cl`/`tcc` 全部不存在，也没装 Visual Studio
+或 Windows SDK。`moon build --target native` 的报错是：
+
+```
+Failed to set C compiler when compiling runtime
+no system C compiler found; tried cc, gcc, clang
+```
+
+这是机器的属性，不是代码的属性，所以分两步处理：
+
+1. **代码侧**（不需要编译器）：`moon check --target native --deny-warn` → `ran 146 tasks`，0 告警。
+   说明没有目标相关的类型错误或告警。
+2. **构建与测试侧**：交给 CI 的 `verify (native)` job，`ubuntu-latest` 自带 gcc。
+
+该 job 的日志（`run 46108658753`）：
+
+```
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+GNU ar (GNU Binutils for Ubuntu) 2.46
+Build        Finished. moon: ran 44 tasks, now up to date
+Test (native) Total tests: 70, passed: 70, failed: 0.
+Run the command line  ok: 6 nodes, depth 2, 26 bytes, verbatim=true
+Run the command line  {"a":  1,   "b": {"x":[false]}}
+```
+
+三件事同时成立：native 下 70 个测试全过；`verbatim=true`（逐字节往返在 C 后端上也成立）；
+`set` 的输出里 `"a":  1,` 的三空格仍在（原位编辑不依赖后端）。
+
+**仍未验证的**：Windows + MSVC 这条路径。moon 的 native 后端在 Windows 上要 MSVC 或 MinGW，
+本机两者都没有，装一套代价不小且不影响结论，所以如实留在上表里，没写成"已验证"。
+
+尝试过的旁路记录：`moon` 自带 `~/.moon/bin/internal/tcc.exe`（TCC 0.9.28rc）。把它改名成 `cc.exe` 放进 PATH
+后 moon 接受了编译器，但随即要求同一目录下有 `ar`（归档器）而 TCC 不提供，于是放弃——这不是"配不通"，
+是"缺一个组件"，补上 MinGW 就能走通，但不是修这条缺口最省的办法。
 
 ## 注册表发布与独立调用验证
 
