@@ -6,11 +6,14 @@
 这份文档里有什么、某个值的原始字节长什么样、整棵树有多深，以及——**改一个值而不重排整个文件**。
 
 ```moonbit
+// 依赖：moonbitlang/core/encoding/utf8（仅用于把输出字节转成可打印的 String）
 let doc = @core.Doc::parse_string("{\"a\":  1,   \"b\": {\"x\":[true]}}")
-println(doc.get_pointer("/b/x/0").unwrap().as_bool())   // Some(true)
+println(doc.get_pointer("/b/x/0").unwrap().as_bool().unwrap())   // true
 println(@utf8.decode_lossy(doc.set_pointer_string("/b", "{\"x\":[false]}")))
 // {"a":  1,   "b": {"x":[false]}}   ← 注意 "a":  1,   中间的空格还在
 ```
+
+`as_bool()` 返回 `Bool?`，`.unwrap()` 之后才是 `Bool`——本项目所有"可能不是这个类型"的取值都返回 `Option`，不抛异常、也不返回假默认值。
 
 最后一行是本项目的全部意义：`"a":  1,   ` 这三个空格能被保留，是因为它们**从来没有被解析进任何数据结构，也从来没有被重新生成**。
 
@@ -161,6 +164,7 @@ println(n.number_text().unwrap())// 12345678901234567890：原文一字不差
 ```
 
 三件事分开：**原文**永远在，**近似值**按需索取，**精确整数**只在真的精确时才给。
+（示例中的 `None` / `Some(…)` 是 `Option` 的显示形式；要取用值再 `.unwrap()`。）
 
 ### 两个可观测的差异（实测，不是推测）
 
@@ -216,7 +220,7 @@ println(@utf8.decode_lossy(out))
 let doc = @core.Doc::parse_string(
   "{\"users\":[{\"name\":\"ada\"},{\"name\":\"lin\"}]}",
 )
-println(doc.get_pointer("/users/1/name").unwrap().as_string())  // Some("lin")
+println(doc.get_pointer("/users/1/name").unwrap().as_string().unwrap())  // lin
 println(doc.has_pointer("/users/9"))                            // false
 ```
 
