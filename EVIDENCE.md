@@ -26,7 +26,7 @@
 | 17 | 可运行示例 | `examples/tour`、`cmd/main` | `moon run examples/tour` → 四段可逐行核对的输出 | 0.1.0 |
 | 18 | 性能主张有测量方法 | `bench/main` | `moon run bench/main --target wasm-gc` → parse / write / lookup / deep 四组数字 | 0.1.0 |
 | 19 | 深嵌套成本对照 | `bench/deep` | `moon run bench/deep --target wasm-gc -- <depth> <spine\|core>` | 0.1.0 |
-| 20 | 发布到 mooncakes.io 并可被独立项目调用 | `moon.mod` | `moon add timijson/jsonspine` 后在新项目中 import 并运行 | 见下方 |
+| 20 | 发布到 mooncakes.io 并可被独立项目调用 | `moon.mod` | `moon add TIMI0821/jsonspine` 后在新项目中 import 并运行 | 见下方 |
 
 ## 明确未交付 / 不承诺
 
@@ -59,7 +59,7 @@ CI 侧同时验证（[run 46106330973](https://github.com/TIMI0821/jsonspine/act
 
 ## 发布核验记录
 
-- 包名：`timijson/jsonspine`
+- 包名：`TIMI0821/jsonspine`
 - GitHub：https://github.com/TIMI0821/jsonspine （public，默认分支 `main`，19 个提交）
 - mooncakes.io 页面：待发布后填入
-- 独立调用项目验证：待发布后填入（在新目录 `moon new`、`moon add timijson/jsonspine`、import 并运行，记录输出）
+- 独立调用项目验证：待发布后填入（在新目录 `moon new`、`moon add TIMI0821/jsonspine`、import 并运行，记录输出）

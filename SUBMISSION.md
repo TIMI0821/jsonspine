@@ -1,7 +1,7 @@
 # 申报书 — jsonspine
 
 > 一个零拷贝、非递归、支持原位编辑的 JSON 内核。
-> 仓库：https://github.com/TIMI0821/jsonspine ｜ 包：`timijson/jsonspine` ｜ 许可证：Apache-2.0
+> 仓库：https://github.com/TIMI0821/jsonspine ｜ 包：`TIMI0821/jsonspine` ｜ 许可证：Apache-2.0
 
 ## 简介
 

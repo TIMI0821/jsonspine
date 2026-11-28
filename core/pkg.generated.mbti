@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "timijson/jsonspine/core"
+package "TIMI0821/jsonspine/core"
 
 import {
   "moonbitlang/core/debug",

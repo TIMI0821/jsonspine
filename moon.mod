@@ -1,4 +1,4 @@
-name = "timijson/jsonspine"
+name = "TIMI0821/jsonspine"
 
 version = "0.1.0"
 

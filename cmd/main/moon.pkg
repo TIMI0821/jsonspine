@@ -1,5 +1,5 @@
 import {
-  "timijson/jsonspine/core",
+  "TIMI0821/jsonspine/core",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }

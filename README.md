@@ -79,13 +79,13 @@ lane 3  key_start     lane 7  child_count
 ## 3. 安装与工具链
 
 ```bash
-moon add timijson/jsonspine
+moon add TIMI0821/jsonspine
 ```
 
 `moon.mod` 声明：
 
 ```toml
-name = "timijson/jsonspine"
+name = "TIMI0821/jsonspine"
 version = "0.1.0"
 preferred_target = "wasm-gc"
 license = "Apache-2.0"
