@@ -142,6 +142,41 @@ test "the depth limit is a limit, not the stack" {
 }
 
 ///|
+/// A malformed number has to be reported as one. `01` is the case that used to
+/// slip through: the `0` scanned as a complete number and the `1` was reported
+/// as trailing content, which sends a caller looking for a structural problem
+/// that is not there.
+test "a malformed number says so, not something else" {
+  assert_eq(contains(error_of("1."), "malformed number"), true)
+  assert_eq(contains(error_of("1e"), "malformed number"), true)
+  assert_eq(contains(error_of(".5"), "expected a value"), true)
+  assert_eq(contains(error_of("01"), "malformed number"), true)
+  // The offset is the offending digit, not the start of the literal.
+  assert_eq(contains(error_of("01"), "byte 1"), true)
+  assert_eq(contains(error_of("007"), "malformed number"), true)
+}
+
+///|
+/// A pointer that is not one is its own kind of refusal, distinct from "the
+/// document is bad": a caller repairing a request needs to tell them apart.
+test "a pointer that is not a pointer" {
+  let no_leading_slash = try {
+    @core.pointer_segments("a/b") |> ignore
+    ""
+  } catch {
+    e => e.message()
+  }
+  assert_eq(contains(no_leading_slash, "not a JSON Pointer"), true)
+  let bad_escape = try {
+    @core.pointer_segments("/a/~2") |> ignore
+    ""
+  } catch {
+    e => e.message()
+  }
+  assert_eq(contains(bad_escape, "not a JSON Pointer"), true)
+}
+
+///|
 test "errors carry a line and a column" {
   let reported = error_of("{\n  \"a\": 1,\n  \"b\": ,\n}")
   assert_eq(contains(reported, "3:8"), true)

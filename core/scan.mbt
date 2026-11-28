@@ -267,6 +267,14 @@ fn scan_number(src : Bytes, start : Int32) -> (Int32, Int32) raise ParseError {
   } else {
     raise make_error(src, InvalidNumber, start)
   }
+  // A digit may not follow a complete integer part. `01` is one token and it is
+  // not a number; saying so here keeps the reader from reporting it as
+  // "trailing content", which sends a caller looking for a structural problem
+  // that is not there. The offset is the offending digit, not the start of the
+  // literal, because that byte is the one to delete.
+  if i < n && is_digit(byte_at(src, i)) {
+    raise make_error(src, InvalidNumber, i)
+  }
   if i < n && byte_at(src, i) == C_DOT {
     i = i + 1
     if i >= n || !is_digit(byte_at(src, i)) {
