@@ -37,8 +37,29 @@
 | 可变 `Doc`（连续修改不重新解析） | 不做 | 每次 `set_pointer` 返回新 `Bytes`；README §11 已写明 |
 | 注释保留 | 不做 | JSON 无注释，`//` 被拒绝；README §11 已写明 |
 
+## 独立复现记录
+
+按验收第 4 项"别人也能用"的要求，在一个**空目录里从 GitHub 重新克隆**并只照 README 执行。
+记录时间 2026-11-28，克隆目标 `git@github.com:TIMI0821/jsonspine.git`。
+
+| 命令 | 结果 |
+| --- | --- |
+| `git clone` | 取到 19 个提交，工作区无 `_build`、无本地残留 |
+| `moon check --deny-warn` | `Finished. moon: ran 148 tasks` ，0 告警 |
+| `moon build --release --deny-warn` | 4 个可执行文件：`cmd/main`、`examples/tour`、`bench/main`、`bench/deep` |
+| `moon test --target wasm-gc` | `Total tests: 70, passed: 70, failed: 0` |
+| `moon test --target js` | `Total tests: 70, passed: 70, failed: 0` |
+| `moon run examples/tour` | 四段输出与 README 中记录的一致 |
+| `moon fmt --check` | 无差异 |
+| `moon info` 后再 `git status` | 接口快照无差异（仓库内的 `.mbti` 是最新的） |
+
+CI 侧同时验证（[run 46106330973](https://github.com/TIMI0821/jsonspine/actions/runs/46106330973)）：
+`verify (wasm-gc)`、`verify (js)`、`format and interface` 三个 job 全部通过，日志里能看到
+`70 passed`、`moon build --release` 的产物清单，以及 CLI 与两个基准的真实输出。
+
 ## 发布核验记录
 
 - 包名：`timijson/jsonspine`
+- GitHub：https://github.com/TIMI0821/jsonspine （public，默认分支 `main`，19 个提交）
 - mooncakes.io 页面：待发布后填入
 - 独立调用项目验证：待发布后填入（在新目录 `moon new`、`moon add timijson/jsonspine`、import 并运行，记录输出）
