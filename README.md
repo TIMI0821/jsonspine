@@ -5,6 +5,8 @@
 它不只是"把 JSON 读成树"。它把文档读成一张**跨度索引**（span index），因此能同时回答四个问题：
 这份文档里有什么、某个值的原始字节长什么样、整棵树有多深，以及——**改一个值而不重排整个文件**。
 
+已发布：`moon add TIMI0821/jsonspine` ｜ [包页面](https://mooncakes.io/docs/TIMI0821/jsonspine) ｜ [仓库](https://github.com/TIMI0821/jsonspine) ｜ Apache-2.0
+
 ```moonbit
 // 依赖：moonbitlang/core/encoding/utf8（仅用于把输出字节转成可打印的 String）
 let doc = @core.Doc::parse_string("{\"a\":  1,   \"b\": {\"x\":[true]}}")

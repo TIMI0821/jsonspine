@@ -1,7 +1,7 @@
 # 申报书 — jsonspine
 
 > 一个零拷贝、非递归、支持原位编辑的 JSON 内核。
-> 仓库：https://github.com/TIMI0821/jsonspine ｜ 包：`TIMI0821/jsonspine` ｜ 许可证：Apache-2.0
+> 仓库：https://github.com/TIMI0821/jsonspine ｜ 包：`TIMI0821/jsonspine`（[mooncakes.io](https://mooncakes.io/docs/TIMI0821/jsonspine)）｜ 许可证：Apache-2.0
 
 ## 简介
 
@@ -69,7 +69,12 @@
 
 https://github.com/TIMI0821/jsonspine
 
+## 发布状态
+
+- 已发布：`TIMI0821/jsonspine@0.1.0`，2026-11-28，mooncakes.io 返回 `200 OK`。
+- 独立调用已验证：在仓库之外的目录 `moon new` + `moon add TIMI0821/jsonspine`，import 后编译运行，输出见 `EVIDENCE.md`（无任何本地路径依赖）。
+
 ## 本期已完成 / 后续计划（如初审需要区分）
 
-- **已完成**：`core` 全部 API、70 个测试（wasm-gc 与 js 双后端通过）、CLI、端到端示例、两个基准、CI、README、LICENSE/NOTICE。
-- **本期计划**：发布到 mooncakes.io 并在独立项目中验证调用；`native` 后端在具备 C 编译器的环境补验。
+- **已完成**：`core` 全部 API、70 个测试（wasm-gc 与 js 双后端通过）、CLI、端到端示例、两个基准、CI、README、LICENSE/NOTICE、发布到 mooncakes.io、独立项目调用验证、空目录从 GitHub 复现。
+- **本期计划**：`native` 后端在具备 C 编译器的环境补验（本机无 C 工具链，已写进 `EVIDENCE.md` 的"明确未交付"）。

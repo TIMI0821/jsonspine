@@ -26,7 +26,7 @@
 | 17 | 可运行示例 | `examples/tour`、`cmd/main` | `moon run examples/tour` → 四段可逐行核对的输出 | 0.1.0 |
 | 18 | 性能主张有测量方法 | `bench/main` | `moon run bench/main --target wasm-gc` → parse / write / lookup / deep 四组数字 | 0.1.0 |
 | 19 | 深嵌套成本对照 | `bench/deep` | `moon run bench/deep --target wasm-gc -- <depth> <spine\|core>` | 0.1.0 |
-| 20 | 发布到 mooncakes.io 并可被独立项目调用 | `moon.mod` | `moon add TIMI0821/jsonspine` 后在新项目中 import 并运行 | 见下方 |
+| 20 | 发布到 mooncakes.io 并可被独立项目调用 | `moon.mod` | `moon add TIMI0821/jsonspine` 后在新项目中 import 并运行 | 0.1.0 已发布，见下方 |
 
 ## 明确未交付 / 不承诺
 
@@ -44,7 +44,7 @@
 
 | 命令 | 结果 |
 | --- | --- |
-| `git clone` | 取到 19 个提交，工作区无 `_build`、无本地残留 |
+| `git clone` | 取到完整提交历史，工作区无 `_build`、无本地残留 |
 | `moon check --deny-warn` | `Finished. moon: ran 148 tasks` ，0 告警 |
 | `moon build --release --deny-warn` | 4 个可执行文件：`cmd/main`、`examples/tour`、`bench/main`、`bench/deep` |
 | `moon test --target wasm-gc` | `Total tests: 70, passed: 70, failed: 0` |
@@ -57,9 +57,94 @@ CI 侧同时验证（[run 46106330973](https://github.com/TIMI0821/jsonspine/act
 `verify (wasm-gc)`、`verify (js)`、`format and interface` 三个 job 全部通过，日志里能看到
 `70 passed`、`moon build --release` 的产物清单，以及 CLI 与两个基准的真实输出。
 
-## 发布核验记录
+## 注册表发布与独立调用验证
 
-- 包名：`TIMI0821/jsonspine`
-- GitHub：https://github.com/TIMI0821/jsonspine （public，默认分支 `main`，19 个提交）
-- mooncakes.io 页面：待发布后填入
-- 独立调用项目验证：待发布后填入（在新目录 `moon new`、`moon add TIMI0821/jsonspine`、import 并运行，记录输出）
+### 发布
+
+| 项 | 值 |
+| --- | --- |
+| 包名 / 版本 | `TIMI0821/jsonspine@0.1.0` |
+| 发布时间 | `2026-11-28T04:34:12Z` |
+| 校验和 | `47b828ede536274157887774d89b2bd01e720b64bae9f961370e3c72d191ec81`（索引与 API 一致） |
+| 许可证 | Apache-2.0 |
+| 文档页 | https://mooncakes.io/docs/TIMI0821/jsonspine |
+| 仓库 | https://github.com/TIMI0821/jsonspine （public，`main`，22 个提交） |
+
+`moon publish` 收尾输出：
+
+```
+validating packaged zip: ...\TIMI0821-jsonspine-0.1.0.zip
+extracting packaged zip to ...\mooncake_publish_check9dgD18
+running moon check on extracted package
+Check passed
+Server status: 200 OK
+```
+
+值得说明的是它的**双向**校验：先把本地模块打包，再把 zip 解到临时目录重新跑一次 `moon check`。
+发布出去的字节和本地通过测试的字节是同一份，不存在"本地能跑、装出来不能跑"的缝隙。
+
+首次尝试曾失败，报 `User mismatch: The username in the module config file (timijson) does not match the authenticated user's username (TIMI0821)`。
+模块前缀必须等于账号用户名，改名后通过——这条留在提交 `5062f91` 里，可追溯。
+
+### 独立调用（仓库之外，只从注册表拉取）
+
+在 `D:/my-project/jsonspine-consumer`（与被验证仓库无路径关系）执行：
+
+```bash
+moon new jsonspine-consumer
+cd jsonspine-consumer
+moon add TIMI0821/jsonspine
+```
+
+`moon add` 打印 `Downloading TIMI0821/jsonspine@0.1.0`，`moon.mod` 里落下 `import { "TIMI0821/jsonspine@0.1.0" }`，
+源码解包到 `.mooncakes/TIMI0821/jsonspine/`。**没有本地路径依赖**，也没有 `replace` 之类的重定向。
+
+调用程序 `cmd/main/main.mbt`（`cmd/main/moon.pkg` 只导入 `TIMI0821/jsonspine/core` 与 `moonbitlang/core/encoding/utf8`）：
+
+```moonbit
+const CONFIG : String =
+  "{\n  \"name\":  \"orders\",\n  \"port\":  8080,\n  \"debug\": false,\n  \"limits\": {\"qps\": 200}\n}"
+
+fn main {
+  let doc = @core.Doc::parse_string(CONFIG)
+  let shape = "nodes=" + doc.node_count().to_string()
+  println(shape + " depth=" + doc.max_depth().to_string() + " bytes=" + doc.bytes().to_string())
+
+  let port = doc.get_pointer("/port").unwrap()
+  let port_line = "port: kind=" + port.kind().name() + " value=" + port.as_int().unwrap().to_string()
+  println(port_line)
+  let qps = doc.get_pointer("/limits/qps").unwrap()
+  println("limits/qps: " + qps.as_int().unwrap().to_string())
+  let probe = if doc.has_pointer("/nope") { "found" } else { "absent" }
+  println("missing path: " + probe)
+
+  let patched = doc.set_pointer_string("/debug", "true")
+  let text = @utf8.decode_lossy(patched)
+  println("--- after set /debug = true ---")
+  println(text)
+
+  let after = @core.Doc::parse_string(text)
+  let flag = after.get_pointer("/debug").unwrap().as_bool().unwrap()
+  println("reparse ok: debug=" + flag.to_string())
+}
+```
+
+`moon run cmd/main` 实测输出：
+
+```
+nodes=6 depth=2 bytes=84
+port: kind=number value=8080
+limits/qps: 200
+missing path: absent
+--- after set /debug = true ---
+{
+  "name":  "orders",
+  "port":  8080,
+  "debug": true,
+  "limits": {"qps": 200}
+}
+reparse ok: debug=true
+```
+
+这段输出同时证明三件事：注册表里的包能被外部项目编译运行；`"name":  "orders"` 的双空格在改完 `/debug` 之后仍然在（原位编辑）；改出来的文档能被自己重新读回（`reparse ok`）。
+
