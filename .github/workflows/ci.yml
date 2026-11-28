@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [wasm-gc, js]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Toolchain version
+        run: moon version --all
+
+      - name: Check (warnings are errors)
+        run: moon check --deny-warn
+
+      - name: Build
+        run: moon build --release
+
+      - name: Test (${{ matrix.target }})
+        run: moon test --target ${{ matrix.target }}
+
+      - name: Run the command line
+        if: matrix.target == 'wasm-gc'
+        run: |
+          moon run cmd/main --target wasm-gc -- check '{"a":[1,2],"b":{"c":true}}'
+          moon run cmd/main --target wasm-gc -- set '{"a":  1,   "b": {"x":[true]}}' /b '{"x":[false]}'
+
+      - name: Benchmarks still run
+        if: matrix.target == 'wasm-gc'
+        run: |
+          moon run bench/main --target wasm-gc
+          moon run bench/deep --target wasm-gc -- 100000 spine
+
+  hygiene:
+    name: format and interface
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Format check
+        run: moon fmt --check
+
+      - name: Interface snapshot is up to date
+        run: |
+          moon info
+          git diff --exit-code
