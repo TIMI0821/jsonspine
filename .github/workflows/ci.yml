@@ -74,3 +74,55 @@ jobs:
         run: |
           moon info
           git diff --exit-code
+
+  native-msvc:
+    name: native on MSVC (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The toolchain is a zip with bin/, lib/, include/ and share/ at its root,
+      # so it unpacks into MOON_HOME rather than MOON_HOME/bin. The core library
+      # ships separately and unpacks into lib/, which is why it is a second step
+      # and not a different destination.
+      - name: Install MoonBit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $moonHome = Join-Path $env:USERPROFILE '.moon'
+          New-Item -ItemType Directory -Force -Path $moonHome, (Join-Path $moonHome 'lib') | Out-Null
+          Invoke-WebRequest -Uri 'https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip' -OutFile "$env:RUNNER_TEMP\moonbit.zip"
+          Expand-Archive "$env:RUNNER_TEMP\moonbit.zip" -DestinationPath $moonHome -Force
+          Invoke-WebRequest -Uri 'https://cli.moonbitlang.com/cores/core-latest.tar.gz' -OutFile "$env:RUNNER_TEMP\core.tar.gz"
+          tar -xzf "$env:RUNNER_TEMP\core.tar.gz" -C (Join-Path $moonHome 'lib')
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $moonHome 'bin')
+
+      # moon locates the Visual C++ toolset through vswhere, but it also honours
+      # the usual PATH, and this action is what puts cl.exe and link.exe there.
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Toolchain version
+        run: moon version --all
+
+      - name: MSVC version
+        shell: pwsh
+        run: |
+          Write-Output "VCToolsVersion=$env:VCToolsVersion"
+          Write-Output "cl=$((Get-Command cl -ErrorAction SilentlyContinue).Source)"
+          Write-Output "link=$((Get-Command link -ErrorAction SilentlyContinue).Source)"
+
+      - name: Check (warnings are errors)
+        run: moon check --target native --deny-warn
+
+      - name: Build
+        run: moon build --release --target native
+
+      - name: Test (native)
+        run: moon test --target native
+
+      - name: Run the command line
+        run: |
+          moon run cmd/main --target native -- check '{"a":[1,2],"b":{"c":true}}'
+          moon run cmd/main --target native -- set '{"a":  1,   "b": {"x":[true]}}' /b '{"x":[false]}'
+
